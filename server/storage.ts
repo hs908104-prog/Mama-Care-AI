@@ -1,38 +1,95 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { 
+  reminders, emergencyContacts, journalEntries, medicalProfile,
+  type InsertReminder, type InsertContact, type InsertJournal, type InsertProfile,
+  type Reminder, type EmergencyContact, type JournalEntry, type MedicalProfile
+} from "@shared/schema";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Reminders
+  getReminders(userId: string): Promise<Reminder[]>;
+  createReminder(reminder: InsertReminder): Promise<Reminder>;
+  updateReminder(id: number, updates: Partial<InsertReminder>): Promise<Reminder>;
+  deleteReminder(id: number): Promise<void>;
+
+  // Contacts
+  getContacts(userId: string): Promise<EmergencyContact[]>;
+  createContact(contact: InsertContact): Promise<EmergencyContact>;
+  deleteContact(id: number): Promise<void>;
+
+  // Journal
+  getJournalEntries(userId: string): Promise<JournalEntry[]>;
+  createJournalEntry(entry: InsertJournal): Promise<JournalEntry>;
+
+  // Profile
+  getProfile(userId: string): Promise<MedicalProfile | undefined>;
+  updateProfile(userId: string, profile: InsertProfile): Promise<MedicalProfile>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  // Reminders
+  async getReminders(userId: string): Promise<Reminder[]> {
+    return await db.select().from(reminders).where(eq(reminders.userId, userId));
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async createReminder(reminder: InsertReminder): Promise<Reminder> {
+    const [created] = await db.insert(reminders).values(reminder).returning();
+    return created;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async updateReminder(id: number, updates: Partial<InsertReminder>): Promise<Reminder> {
+    const [updated] = await db.update(reminders)
+      .set(updates)
+      .where(eq(reminders.id, id))
+      .returning();
+    return updated;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async deleteReminder(id: number): Promise<void> {
+    await db.delete(reminders).where(eq(reminders.id, id));
+  }
+
+  // Contacts
+  async getContacts(userId: string): Promise<EmergencyContact[]> {
+    return await db.select().from(emergencyContacts).where(eq(emergencyContacts.userId, userId));
+  }
+
+  async createContact(contact: InsertContact): Promise<EmergencyContact> {
+    const [created] = await db.insert(emergencyContacts).values(contact).returning();
+    return created;
+  }
+
+  async deleteContact(id: number): Promise<void> {
+    await db.delete(emergencyContacts).where(eq(emergencyContacts.id, id));
+  }
+
+  // Journal
+  async getJournalEntries(userId: string): Promise<JournalEntry[]> {
+    return await db.select().from(journalEntries).where(eq(journalEntries.userId, userId));
+  }
+
+  async createJournalEntry(entry: InsertJournal): Promise<JournalEntry> {
+    const [created] = await db.insert(journalEntries).values(entry).returning();
+    return created;
+  }
+
+  // Profile
+  async getProfile(userId: string): Promise<MedicalProfile | undefined> {
+    const [profile] = await db.select().from(medicalProfile).where(eq(medicalProfile.userId, userId));
+    return profile;
+  }
+
+  async updateProfile(userId: string, profileData: InsertProfile): Promise<MedicalProfile> {
+    const [updated] = await db.insert(medicalProfile)
+      .values({ ...profileData, userId })
+      .onConflictDoUpdate({
+        target: medicalProfile.userId,
+        set: profileData,
+      })
+      .returning();
+    return updated;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
