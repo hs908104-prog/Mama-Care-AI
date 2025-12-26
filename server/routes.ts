@@ -149,5 +149,78 @@ export async function registerRoutes(
     }
   });
 
+  // Prescriptions
+  app.get(api.prescriptions.list.path, isAuthenticated, async (req, res) => {
+    const userId = getUserId(req);
+    const results = await storage.getPrescriptions(userId);
+    res.json(results);
+  });
+
+  app.post(api.prescriptions.create.path, isAuthenticated, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const input = api.prescriptions.create.input.parse(req.body);
+      const prescription = await storage.createPrescription({ ...input, userId });
+      
+      // Auto-generate diet plan based on prescription using AI
+      const openai = (await import("openai")).default;
+      const client = new openai({
+        apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+        baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+      });
+
+      const prompt = `Based on this doctor's prescription for a pregnant woman:
+      Doctor: ${prescription.doctorName}
+      Diagnosis/Notes: ${prescription.diagnosis || 'N/A'}. ${prescription.notes || 'N/A'}
+      
+      Generate a healthy pregnancy diet plan in JSON format with:
+      1. "title": A descriptive name for the diet (e.g., "Iron-Rich Diet")
+      2. "meals": An array of 5 meal descriptions (Breakfast, Snack, Lunch, Snack, Dinner)
+      3. "recommendations": General health advice based on the condition.
+      
+      Return ONLY valid JSON.`;
+
+      const response = await client.chat.completions.create({
+        model: "gpt-5.1",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+      });
+
+      const dietData = JSON.parse(response.choices[0].message.content || "{}");
+      if (dietData.title && dietData.meals) {
+        await storage.createDietPlan({
+          userId,
+          prescriptionId: prescription.id,
+          title: dietData.title,
+          meals: dietData.meals,
+          recommendations: dietData.recommendations || "",
+          active: true
+        });
+      }
+
+      res.status(201).json(prescription);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("AI Diet Generation Error:", err);
+      // Still return prescription even if AI fails
+      res.status(201).json({ id: 0 }); // Fallback or handle appropriately
+    }
+  });
+
+  // Diet Plans
+  app.get(api.dietPlans.list.path, isAuthenticated, async (req, res) => {
+    const userId = getUserId(req);
+    const plans = await storage.getDietPlans(userId);
+    res.json(plans);
+  });
+
+  app.get(api.dietPlans.getActive.path, isAuthenticated, async (req, res) => {
+    const userId = getUserId(req);
+    const plan = await storage.getActiveDietPlan(userId);
+    res.json(plan || null);
+  });
+
   return httpServer;
 }

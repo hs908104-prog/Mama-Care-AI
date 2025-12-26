@@ -4,10 +4,14 @@ import {
   insertContactSchema, 
   insertJournalSchema, 
   insertProfileSchema,
+  insertPrescriptionSchema,
+  insertDietPlanSchema,
   reminders,
   emergencyContacts,
   journalEntries,
-  medicalProfile
+  medicalProfile,
+  prescriptions,
+  dietPlans
 } from './schema';
 
 export const errorSchemas = {
@@ -121,6 +125,40 @@ export const api = {
       },
     },
   },
+  prescriptions: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/prescriptions',
+      responses: {
+        200: z.array(z.custom<typeof prescriptions.$inferSelect>()),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/prescriptions',
+      input: insertPrescriptionSchema.omit({ userId: true }),
+      responses: {
+        201: z.custom<typeof prescriptions.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+  },
+  dietPlans: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/diet-plans',
+      responses: {
+        200: z.array(z.custom<typeof dietPlans.$inferSelect>()),
+      },
+    },
+    getActive: {
+      method: 'GET' as const,
+      path: '/api/diet-plans/active',
+      responses: {
+        200: z.custom<typeof dietPlans.$inferSelect>().nullable(),
+      },
+    },
+  }
 };
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {

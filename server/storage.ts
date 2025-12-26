@@ -25,6 +25,15 @@ export interface IStorage {
   // Profile
   getProfile(userId: string): Promise<MedicalProfile | undefined>;
   updateProfile(userId: string, profile: InsertProfile): Promise<MedicalProfile>;
+
+  // Prescriptions
+  getPrescriptions(userId: string): Promise<Prescription[]>;
+  createPrescription(prescription: InsertPrescription): Promise<Prescription>;
+
+  // Diet Plans
+  getDietPlans(userId: string): Promise<DietPlan[]>;
+  getActiveDietPlan(userId: string): Promise<DietPlan | undefined>;
+  createDietPlan(dietPlan: InsertDietPlan): Promise<DietPlan>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -89,6 +98,38 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return updated;
+  }
+
+  // Prescriptions
+  async getPrescriptions(userId: string): Promise<Prescription[]> {
+    return await db.select().from(prescriptions).where(eq(prescriptions.userId, userId));
+  }
+
+  async createPrescription(prescription: InsertPrescription): Promise<Prescription> {
+    const [created] = await db.insert(prescriptions).values(prescription).returning();
+    return created;
+  }
+
+  // Diet Plans
+  async getDietPlans(userId: string): Promise<DietPlan[]> {
+    return await db.select().from(dietPlans).where(eq(dietPlans.userId, userId));
+  }
+
+  async getActiveDietPlan(userId: string): Promise<DietPlan | undefined> {
+    const [plan] = await db.select()
+      .from(dietPlans)
+      .where(and(eq(dietPlans.userId, userId), eq(dietPlans.active, true)));
+    return plan;
+  }
+
+  async createDietPlan(dietPlan: InsertDietPlan): Promise<DietPlan> {
+    // Optionally deactivate previous plans
+    await db.update(dietPlans)
+      .set({ active: false })
+      .where(eq(dietPlans.userId, dietPlan.userId));
+
+    const [created] = await db.insert(dietPlans).values(dietPlan).returning();
+    return created;
   }
 }
 
