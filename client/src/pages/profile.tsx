@@ -18,13 +18,14 @@ export default function Profile() {
   const form = useForm<Omit<InsertProfile, "userId">>({
     resolver: zodResolver(insertProfileSchema.omit({ userId: true })),
     values: profile || {
+      fullName: "",
+      age: undefined,
+      location: "",
       doctorName: "",
       hospitalName: "",
       hospitalAddress: "",
       bloodType: "",
       currentWeek: 12,
-      // Date handling is tricky with Zod dates + input type="date".
-      // Usually requires coercing. Simplified for this demo.
     } as any
   });
 
@@ -46,13 +47,43 @@ export default function Profile() {
           )}
         </div>
         <div>
-          <h1 className="text-3xl font-bold font-display">{user?.firstName || "User"}'s Profile</h1>
+          <h1 className="text-3xl font-bold font-display">{form.getValues("fullName") || user?.firstName || "User"}'s Profile</h1>
           <p className="text-muted-foreground">{user?.email}</p>
         </div>
       </div>
 
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <div className="grid gap-6">
+          {/* Basic Info */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <UserCircle className="h-5 w-5 text-primary" />
+                Basic Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Full Name</label>
+                <Input {...form.register("fullName")} placeholder="Jane Doe" />
+              </div>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Age</label>
+                  <Input 
+                    type="number" 
+                    {...form.register("age", { valueAsNumber: true })} 
+                    placeholder="e.g. 28"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Location (City/Region)</label>
+                  <Input {...form.register("location")} placeholder="e.g. New York, NY" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Pregnancy Details */}
           <Card>
             <CardHeader>
@@ -74,7 +105,10 @@ export default function Profile() {
                 <label className="text-sm font-medium">Due Date (Optional)</label>
                 <Input 
                   type="date" 
-                  {...form.register("dueDate", { valueAsDate: true })} 
+                  {...form.register("dueDate", { 
+                    valueAsDate: true,
+                    setValueAs: (v) => v === "" ? undefined : new Date(v)
+                  })} 
                 />
               </div>
             </CardContent>

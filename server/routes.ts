@@ -162,21 +162,31 @@ export async function registerRoutes(
       const input = api.prescriptions.create.input.parse(req.body);
       const prescription = await storage.createPrescription({ ...input, userId });
       
-      // Auto-generate diet plan based on prescription using AI
+      // Auto-generate diet plan based on prescription and profile using AI
+      const profile = await storage.getProfile(userId);
       const openai = (await import("openai")).default;
       const client = new openai({
         apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
         baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
       });
 
+      const userContext = profile ? `
+      User Info:
+      Name: ${profile.fullName || 'User'}
+      Age: ${profile.age || 'N/A'}
+      Pregnancy Week: ${profile.currentWeek || 'N/A'}
+      Location: ${profile.location || 'N/A'}
+      ` : '';
+
       const prompt = `Based on this doctor's prescription for a pregnant woman:
       Doctor: ${prescription.doctorName}
       Diagnosis/Notes: ${prescription.diagnosis || 'N/A'}. ${prescription.notes || 'N/A'}
+      ${userContext}
       
       Generate a healthy pregnancy diet plan in JSON format with:
       1. "title": A descriptive name for the diet (e.g., "Iron-Rich Diet")
-      2. "meals": An array of 5 meal descriptions (Breakfast, Snack, Lunch, Snack, Dinner)
-      3. "recommendations": General health advice based on the condition.
+      2. "meals": An array of 5 meal descriptions (Breakfast, Snack, Lunch, Snack, Dinner). Consider local availability if location is provided.
+      3. "recommendations": General health advice based on the condition and pregnancy week.
       
       Return ONLY valid JSON.`;
 

@@ -34,6 +34,9 @@ export const journalEntries = pgTable("journal_entries", {
 export const medicalProfile = pgTable("medical_profile", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().unique(),
+  fullName: text("full_name"),
+  age: integer("age"),
+  location: text("location"),
   dueDate: timestamp("due_date"),
   currentWeek: integer("current_week"),
   doctorName: text("doctor_name"),
