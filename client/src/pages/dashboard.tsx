@@ -24,7 +24,7 @@ export default function Dashboard() {
   const greeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return "Good Morning";
-    if (hour < 18) return "Good Afternoon";
+    if (hour < 18) return "Good Afternoon mamma 😊";
     return "Good Evening";
   };
 
@@ -42,7 +42,7 @@ export default function Dashboard() {
       >
         <div>
           <h1 className="text-3xl md:text-4xl font-bold text-foreground font-display">
-            {greeting()}, {user?.firstName || "Mama"}! 🌸
+            {greeting()}, {user?.firstName || "Mamma"}! 😊 🌸
           </h1>
           <p className="text-muted-foreground mt-2 text-lg">
             Hope you're feeling wonderful today.
