@@ -9,7 +9,8 @@ import {
   MessageCircle,
   LogOut,
   Menu,
-  Utensils
+  Utensils,
+  Baby
 } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -20,6 +21,7 @@ const navItems = [
   { href: "/reminders", label: "Reminders", icon: CalendarHeart },
   { href: "/journal", label: "Journal", icon: BookOpen },
   { href: "/diet", label: "Diet Plan", icon: Utensils },
+  { href: "/baby-moments", label: "Baby Moments", icon: Baby },
   { href: "/contacts", label: "Emergency", icon: Phone },
   { href: "/chat", label: "Ask AI", icon: MessageCircle },
   { href: "/profile", label: "Profile", icon: UserCircle },

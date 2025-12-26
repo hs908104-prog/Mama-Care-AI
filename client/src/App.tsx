@@ -16,6 +16,7 @@ import Journal from "@/pages/journal";
 import Profile from "@/pages/profile";
 import Chat from "@/pages/chat";
 import DietPlan from "@/pages/diet-plan";
+import BabyMoments from "@/pages/baby-moments";
 
 function ProtectedRouter() {
   return (
@@ -28,6 +29,7 @@ function ProtectedRouter() {
         <Route path="/profile" component={Profile} />
         <Route path="/chat" component={Chat} />
         <Route path="/diet" component={DietPlan} />
+        <Route path="/baby-moments" component={BabyMoments} />
         <Route component={NotFound} />
       </Switch>
     </LayoutShell>
