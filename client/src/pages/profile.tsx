@@ -30,7 +30,7 @@ export default function Profile() {
   });
 
   const onSubmit = (data: Omit<InsertProfile, "userId">) => {
-    updateMutation.mutate(data, {
+    updateMutation.mutate(data as InsertProfile, {
       onSuccess: () => toast({ title: "Profile updated successfully!" })
     });
   };

@@ -139,7 +139,7 @@ export async function registerRoutes(
     try {
       const userId = getUserId(req);
       const input = api.profile.update.input.parse(req.body);
-      const profile = await storage.updateProfile(userId, input);
+      const profile = await storage.updateProfile(userId, { ...input, userId });
       res.json(profile);
     } catch (err) {
       if (err instanceof z.ZodError) {

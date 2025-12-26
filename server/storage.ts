@@ -1,8 +1,11 @@
 import { db } from "./db";
 import { 
   reminders, emergencyContacts, journalEntries, medicalProfile,
+  prescriptions, dietPlans,
   type InsertReminder, type InsertContact, type InsertJournal, type InsertProfile,
-  type Reminder, type EmergencyContact, type JournalEntry, type MedicalProfile
+  type InsertPrescription, type InsertDietPlan,
+  type Reminder, type EmergencyContact, type JournalEntry, type MedicalProfile,
+  type Prescription, type DietPlan
 } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
